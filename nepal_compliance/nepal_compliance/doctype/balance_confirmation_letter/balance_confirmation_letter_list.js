@@ -16,7 +16,7 @@ frappe.listview_settings["Balance Confirmation Letter"] = {
 	},
 
 	onload(listview) {
-		listview.page.add_inner_button(__("Create for Parties Above Threshold"), () =>
+		listview.page.add_inner_button(__("Create Letters"), () =>
 			make_letters_dialog(listview)
 		);
 		listview.page.add_inner_button(__("Status Report"), () =>
@@ -56,18 +56,30 @@ function make_letters_dialog(listview) {
 				description: __("The year being confirmed; defaults to last fiscal year."),
 			},
 			{
-				fieldname: "threshold",
-				fieldtype: "Currency",
-				label: __("Sales / Purchases Above (VAT incl.)"),
-				reqd: 1,
-				description: __("Default from Nepal Compliance Settings."),
-			},
-			{
 				fieldname: "party_type",
 				fieldtype: "Select",
 				label: __("Party Type"),
 				options: "\nCustomer\nSupplier",
 				description: __("Empty drafts both. A customer that is also a supplier gets one letter."),
+				onchange: () => dialog && dialog.set_value("parties", []),
+			},
+			{
+				fieldname: "parties",
+				fieldtype: "MultiSelectList",
+				label: __("Parties"),
+				depends_on: "eval:doc.party_type",
+				description: __("Only these parties, whatever their turnover. Leave empty to draft for everyone above the limit."),
+				get_data: (txt) => {
+					const party_type = dialog && dialog.get_value("party_type");
+					return party_type ? frappe.db.get_link_options(party_type, txt) : [];
+				},
+			},
+			{
+				fieldname: "threshold",
+				fieldtype: "Currency",
+				label: __("Sales / Purchases Above (VAT incl.)"),
+				depends_on: "eval:!(doc.parties && doc.parties.length)",
+				description: __("Default from Nepal Compliance Settings."),
 			},
 			{
 				fieldname: "letter_date",
@@ -85,13 +97,19 @@ function make_letters_dialog(listview) {
 		],
 		primary_action_label: __("Create Drafts"),
 		primary_action(values) {
+			const chosen = (values.party_type && values.parties) || [];
+			if (!chosen.length && !values.threshold) {
+				frappe.msgprint(__("Choose parties, or enter the Sales / Purchases Above amount."));
+				return;
+			}
+			values.parties = chosen.length ? JSON.stringify(chosen) : null;
 			dialog.hide();
 			frappe
 				.call({
 					method: `${BCL_METHOD}.make_letters_above_threshold`,
 					args: values,
 					freeze: true,
-					freeze_message: __("Calculating figures for each customer..."),
+					freeze_message: __("Calculating figures for each party..."),
 				})
 				.then(({ message }) => {
 					frappe.msgprint(

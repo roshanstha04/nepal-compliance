@@ -23,9 +23,10 @@ Docs: [User manual](docs/USER_MANUAL.md) · [Developer notes](docs/DEVELOPER.md)
 - Customer / Supplier form: **Create → Balance Confirmation** prints the
   letter for the chosen fiscal year (last year by default, the one being
   audited), creating the draft if needed.
-- List view: **Create for Parties Above Threshold** drafts letters for every
-  customer (by sales) and supplier (by purchases), VAT included, above the
-  limit from Nepal Compliance Settings in the fiscal year (last year by default).
+- List view: **Create Letters** drafts letters for every customer (by sales) and
+  supplier (by purchases), VAT included, above the limit from Nepal Compliance
+  Settings in the fiscal year (last year by default), or, with a Party Type and
+  **Parties** chosen, for just those parties whatever their turnover.
 
 A customer that is also a supplier (Party Link, or one supplier with the same
 PAN) gets one letter with both sides and one netted balance.

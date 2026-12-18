@@ -230,7 +230,10 @@ Party columns are **Dynamic Link** columns whose options are the `party_type` an
   - Changing `fiscal_year` resets the dates and the label.
 - **List JS**:
   - Indicators, including the derived **No Reply**.
-  - **Create for Parties Above Threshold**, with an optional Party Type.
+  - **Create Letters**, with an optional Party Type and, for one Party Type, a
+    **Parties** MultiSelectList: chosen parties go to
+    `make_letters_above_threshold(parties=...)`, which drafts for just them
+    (`_make_letters_for`) and ignores the limit.
   - **Status Report**.
 - **Default year everywhere = last completed fiscal year.** With the current year as
   the default, users printed letters for a year with no invoices, and blank

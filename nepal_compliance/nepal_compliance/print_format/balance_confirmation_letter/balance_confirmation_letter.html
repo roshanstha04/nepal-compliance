@@ -12,6 +12,9 @@
     (submitted letters only; the signer is the letter's Signed By).
     The template names itself: a copy of this format under a new name must change it here. -#}
 {%- set seal = get_print_seal(doc, "Balance Confirmation Letter") if get_print_seal is defined else none -%}
+{#- Signer's name, filled in once the letter is sent (submitted); blank lines on a draft. -#}
+{%- set signed = doc.docstatus == 1 and doc.signed_by -%}
+{%- set signer_name = (frappe.db.get_value("User", doc.signed_by, "full_name") or doc.signed_by) if signed else "" -%}
 
 <style>
 	@page { size: A4; margin: 8mm 12mm; }
@@ -51,6 +54,7 @@
 	.print-format .bcl-sign-box img.bcl-signature { left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
 	.bcl-line { display: inline-block; min-width: 180px; border-bottom: 1px solid #111; }
 	.bcl-field { margin: 16px 0 0; }
+	.bcl-sender-field { margin: 6px 0 0; }
 </style>
 
 <div class="bcl">
@@ -130,6 +134,7 @@
 						{%- endif %}
 					</div>
 					Authorised Signatory
+					<div class="bcl-sender-field">Name: {% if signed %}{{ signer_name }}{% else %}<span class="bcl-line"></span>{% endif %}</div>
 				</td>
 				<td>
 					Receiver:<br><br>

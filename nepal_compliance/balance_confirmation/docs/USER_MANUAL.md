@@ -111,8 +111,13 @@ In the **Balance Confirmation Status** report, set the Company, Fiscal Year and
 A draft letter is created for every listed party that does not have one yet. Parties
 that already have a letter are skipped, so running it twice is safe.
 
-You can do the same from the letter list: **Create for Parties Above Threshold**.
-That dialog also lets you set the **Letter Date** and **Letter Head**.
+You can do the same from the letter list: **Create Letters**. That dialog also lets
+you set the **Letter Date** and **Letter Head**.
+
+To draft letters for **particular parties only**, choose the **Party Type**, then pick
+them in **Parties**. Their turnover doesn't matter, so this also works for parties
+below the limit; the limit field hides while parties are chosen. Parties that
+already have a letter for the year are skipped.
 
 ![Draft Letters for Customers and Suppliers dialog](images/create-for-parties-dialog.png)
 
@@ -203,7 +208,8 @@ who submitted it, above **Authorised Signatory**. Drafts print neither.
   print format.
 - The stamp is **Company → Company Stamp**; the signature is the submitter's
   **User → Signature** (use a transparent PNG, or it hides the stamp).
-- **Signed By** on the letter shows whose signature prints.
+- **Signed By** on the letter shows whose signature prints. Their full name prints as
+  **Name:** under "Authorised Signatory"; a draft shows a blank line there.
 
 ## 6. Mark the letter as sent
 

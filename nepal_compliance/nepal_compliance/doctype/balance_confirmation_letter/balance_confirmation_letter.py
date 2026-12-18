@@ -228,16 +228,25 @@ def get_or_make_letter(party_type, party, company, fiscal_year=None, letter_head
 
 @frappe.whitelist()
 def make_letters_above_threshold(
-	company, fiscal_year, threshold=None, letter_date=None, letter_head=None, party_type=None
+	company, fiscal_year, threshold=None, letter_date=None, letter_head=None, party_type=None, parties=None
 ):
 	"""Draft a letter for every party whose turnover in the year exceeds the threshold:
 	customers by sales, suppliers by purchases; both when party_type is empty.
+
+	With ``parties`` (a list, or its JSON, of that party_type), draft for just those,
+	whatever their turnover.
 
 	Customers go first, so a customer that is also a supplier gets one letter for both.
 	"""
 	frappe.has_permission("Balance Confirmation Letter", "create", throw=True)
 	if party_type and party_type not in bc.OTHER_PARTY_TYPE:
 		frappe.throw(_("Party Type must be Customer or Supplier."))
+	if isinstance(parties, str):
+		parties = frappe.parse_json(parties)
+	if parties:
+		if not party_type:
+			frappe.throw(_("Choose the Party Type of the selected parties."))
+		return _make_letters_for(company, fiscal_year, party_type, parties, letter_date, letter_head)
 	start, end = frappe.get_cached_value("Fiscal Year", fiscal_year, ["year_start_date", "year_end_date"])
 	end = min(getdate(end), getdate(nowdate()))
 	threshold = flt(threshold) or bc.get_threshold()
@@ -250,6 +259,18 @@ def make_letters_above_threshold(
 				continue
 			doc = _make_letter(pt, row.party, company, fiscal_year, letter_date, letter_head)
 			created.append(doc.name)
+	return {"created": created, "existing": existing}
+
+
+def _make_letters_for(company, fiscal_year, party_type, parties, letter_date=None, letter_head=None):
+	created, existing = [], []
+	for party in dict.fromkeys(parties):
+		if not frappe.db.exists(party_type, party):
+			frappe.throw(_("{0} {1} does not exist.").format(_(party_type), frappe.bold(party)))
+		if find_letter(company, fiscal_year, party_type, party):
+			existing.append(party)
+			continue
+		created.append(_make_letter(party_type, party, company, fiscal_year, letter_date, letter_head).name)
 	return {"created": created, "existing": existing}
 
 
