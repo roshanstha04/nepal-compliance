@@ -1,0 +1,60 @@
+<style>
+	.pl-fy { font-family: Arial, sans-serif; font-size: 9.5px; color: #111; }
+	.pl-fy h1 { font-size: 14px; margin: 0; }
+	.pl-fy h2 { font-size: 11.5px; margin: 3px 0; }
+	.pl-fy h3 { font-size: 12px; margin: 10px 0 5px; color: #1f3864; }
+	.pl-fy .meta { color: #444; margin: 2px 0 4px; }
+	.pl-fy table { width: 100%; border-collapse: collapse; }
+	.pl-fy th { color: #1f3864; padding: 5px; text-align: left; font-weight: bold; border-top: 1.5px solid #1f3864; border-bottom: 1.5px solid #1f3864; }
+	.pl-fy th.n { text-align: right; }
+	.pl-fy td { padding: 3px 5px; border-bottom: 0.5px solid #ccc; vertical-align: top; }
+	.pl-fy .n { text-align: right; white-space: nowrap; }
+	.pl-fy .nw { white-space: nowrap; }
+	.pl-fy tr.ob td { background: #eef2f8; font-weight: bold; }
+	.pl-fy tr.tot td { font-weight: bold; border-top: 1px solid #000; border-bottom: 2px double #000; }
+	.pl-fy tr.cl td { font-weight: bold; font-size: 10.5px; border-bottom: none; padding-top: 6px; }
+	.pl-fy tr { page-break-inside: avoid; }
+	.pl-fy thead { display: table-header-group; }
+	.pl-fy .brk { page-break-before: always; }
+	.pl-fy .note { margin-top: 12px; color: #444; font-style: italic; }
+</style>
+{% var head = data[0] || {}; %}
+{% var amt = function(v) { return v ? format_number(v, null, 2) : ""; }; %}
+{% var dt = function(v) { return v ? frappe.datetime.str_to_user(v) : ""; }; %}
+<div class="pl-fy">
+	<h1>{%= head.company_display || filters.company %}</h1>
+	<h2>{%= __("Ledger of") %} {%= head.party_display || filters.party %}</h2>
+	<div class="meta">
+		{%= __("All entries in our books up to {0}, cancelled entries excluded, one section per fiscal year.", [frappe.datetime.str_to_user(frappe.datetime.get_today())]) %}
+		{%= __("Debit = our payment, TDS or debit note; Credit = your bill. Balance Cr = payable to you, Dr = receivable from you.") %}
+	</div>
+	{% var open = false, sections = 0; %}
+	{% for (var i = 0; i < data.length; i++) { %}
+		{% var row = data[i]; %}
+		{% if (row.is_heading) { %}
+			{% if (open) { %}</tbody></table>{% } %}
+			<h3 class="{%= sections ? 'brk' : '' %}">{%= row.particulars %}</h3>
+			<table>
+				<thead><tr>
+					<th>{%= __("Date (AD)") %}</th><th>{%= __("Date (BS)") %}</th><th>{%= __("Our Voucher") %}</th>
+					<th>{%= __("Bill No / Bank Ref") %}</th><th>{%= __("Particulars") %}</th>
+					<th class="n">{%= __("Debit") %}</th><th class="n">{%= __("Credit") %}</th><th class="n">{%= __("Balance") %}</th>
+				</tr></thead>
+				<tbody>
+			{% open = true; sections++; %}
+		{% } else if (row.particulars) { %}
+			<tr class="{%= row.is_opening ? 'ob' : (row.is_total ? 'tot' : (row.is_closing ? 'cl' : '')) %}">
+				<td class="nw">{%= row.is_total ? "" : dt(row.posting_date) %}</td>
+				<td class="nw">{%= row.bs_date || "" %}</td>
+				<td class="nw">{%= row.voucher_no || "" %}</td>
+				<td>{%= row.ref || "" %}</td>
+				<td>{%= row.particulars %}{% if (row.bill_date && row.voucher_type == "Purchase Invoice" && row.credit) { %} ({%= __("bill dated") %} {%= dt(row.bill_date) %}){% } %}</td>
+				<td class="n">{%= row.is_opening || row.is_closing ? "" : (row.is_total ? format_number(row.debit || 0, null, 2) : amt(row.debit)) %}</td>
+				<td class="n">{%= row.is_opening || row.is_closing ? "" : (row.is_total ? format_number(row.credit || 0, null, 2) : amt(row.credit)) %}</td>
+				<td class="n">{%= format_number(row.balance || 0, null, 2) %} {%= row.dr_cr || "" %}</td>
+			</tr>
+		{% } %}
+	{% } %}
+	{% if (open) { %}</tbody></table>{% } %}
+	<div class="note">{%= __("Please confirm this balance or send us your ledger for the same period with any differences.") %}</div>
+</div>

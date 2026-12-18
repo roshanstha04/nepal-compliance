@@ -69,8 +69,8 @@ doctype_js = {
     "Purchase Order": "public/js/field_help.js",
     "Sales Invoice": ["public/js/sales_invoice.js", "public/js/bill_summary.js"],
     "Sales Order": ["public/js/sales_order.js", "public/js/bill_summary.js"],
-    "Supplier": ["public/js/validate.js", "public/js/ird_pan.js"],
-    "Customer": ["public/js/validate.js", "public/js/ird_pan.js"],
+    "Supplier": ["public/js/validate.js", "public/js/ird_pan.js", "balance_confirmation/party.js"],
+    "Customer": ["public/js/validate.js", "public/js/ird_pan.js", "balance_confirmation/party.js"],
     "Salary Slip": "public/js/salary_slip.js",
     "Payroll Entry": "public/js/payroll_entry.js",
     "Payment Entry": "public/js/payment_entry.js"
@@ -132,6 +132,7 @@ after_migrate = [
     "nepal_compliance.biometric_attendance.ensure_sync_role",
     "nepal_compliance.form_layout.apply_form_layout",
     "nepal_compliance.onboarding.sync_all",
+    "nepal_compliance.balance_confirmation.setup.after_migrate",
 ]
 after_sync = ["nepal_compliance.custom_code.payroll.salary_structure.create_salary_structures",
               "nepal_compliance.custom_code.leave_type.leave_type.setup_default_leave_types"]

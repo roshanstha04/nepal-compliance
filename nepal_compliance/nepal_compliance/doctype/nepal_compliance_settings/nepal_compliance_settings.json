@@ -29,6 +29,8 @@
   "customer_tds_rate",
   "customer_tds_column",
   "max_short_payment_write_off",
+  "balance_confirmation_section",
+  "balance_confirmation_threshold",
   "purchase_tab",
   "require_supplier_bill_date",
   "require_purchase_invoice_attachment",
@@ -204,6 +206,19 @@
    "fieldname": "max_short_payment_write_off",
    "fieldtype": "Currency",
    "label": "Maximum Short Payment Write Off"
+  },
+  {
+   "fieldname": "balance_confirmation_section",
+   "fieldtype": "Section Break",
+   "label": "Balance Confirmation"
+  },
+  {
+   "fieldname": "balance_confirmation_threshold",
+   "fieldtype": "Currency",
+   "label": "Balance Confirmation Limit (VAT incl.)",
+   "default": "100000",
+   "non_negative": 1,
+   "description": "Customers whose sales, or suppliers whose purchases, for the fiscal year are above this amount need a balance confirmation letter. Empty means 1,00,000."
   },
   {
    "fieldname": "purchase_tab",
@@ -394,10 +409,10 @@
    "options": "English\nNepali"
   },
   {
-   "description": "Choose, per print format, whether submitted invoices print the company stamp and the signature of the user who submitted them. The stamp comes from Company > Company Stamp and the signature from the submitting user's profile (User > Signature). A print format without a row prints neither. A row with a Company applies only to that company's invoices, ahead of a row for the same format without one. Sizes and offsets are in mm; positive offsets move right and down from the signature line.",
+   "description": "Choose, per print format, whether submitted documents print the company stamp and the signature of the user who submitted them. Sales Invoice and Balance Confirmation Letter formats are supported. The stamp comes from Company > Company Stamp and the signature from the submitting user's profile (User > Signature). A print format without a row prints neither. A row with a Company applies only to that company's documents, ahead of a row for the same format without one. Sizes and offsets are in mm; positive offsets move right and down from the signature line.",
    "fieldname": "print_seal_section",
    "fieldtype": "Section Break",
-   "label": "Invoice Stamp & Signature"
+   "label": "Stamp & Signature"
   },
   {
    "fieldname": "print_seals",
@@ -438,7 +453,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-10 16:00:00.000000",
+ "modified": "2026-12-18 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Nepal Compliance",
  "name": "Nepal Compliance Settings",
