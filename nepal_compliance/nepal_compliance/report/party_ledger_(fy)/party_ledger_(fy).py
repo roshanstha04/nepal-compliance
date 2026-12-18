@@ -122,31 +122,25 @@ def get_columns() -> list[dict]:
 
 
 def get_fiscal_years(filters) -> list:
-	"""Fiscal years from the chosen one (or the year of the party's first entry) to the chosen end year."""
+	"""Fiscal years from the chosen From year to the chosen To year.
+
+	With both blank, the current fiscal year; with one blank, the same year as the other.
+	"""
+	from_year, to_year = resolve_fiscal_years(filters)
 	years = frappe.get_all(
 		"Fiscal Year",
 		filters={"disabled": 0},
 		fields=["name", "year_start_date", "year_end_date"],
 		order_by="year_start_date",
 	)
-	if filters.from_fiscal_year:
-		start = frappe.get_cached_value("Fiscal Year", filters.from_fiscal_year, "year_start_date")
-	else:
-		first = frappe.get_all(
-			"GL Entry",
-			filters=party_filters(filters),
-			fields=["posting_date"],
-			order_by="posting_date",
-			limit=1,
+	if not (from_year and to_year):
+		return []
+	start = frappe.get_cached_value("Fiscal Year", from_year, "year_start_date")
+	end = frappe.get_cached_value("Fiscal Year", to_year, "year_end_date")
+	if getdate(start) > getdate(end):
+		start, end = frappe.get_cached_value("Fiscal Year", to_year, "year_start_date"), frappe.get_cached_value(
+			"Fiscal Year", from_year, "year_end_date"
 		)
-		if not first:
-			return []
-		start = first[0].posting_date
-	end = (
-		frappe.get_cached_value("Fiscal Year", filters.to_fiscal_year, "year_end_date")
-		if filters.to_fiscal_year
-		else getdate(nowdate())
-	)
 	return [
 		y
 		for y in years
@@ -154,6 +148,17 @@ def get_fiscal_years(filters) -> list:
 		and getdate(y.year_start_date) <= getdate(end)
 		and getdate(y.year_start_date) <= getdate(nowdate())
 	]
+
+
+def resolve_fiscal_years(filters) -> tuple[str | None, str | None]:
+	"""From and To fiscal years, each falling back to the other, and both to the current year."""
+	from_year, to_year = filters.from_fiscal_year, filters.to_fiscal_year
+	if not (from_year or to_year):
+		from erpnext.accounts.utils import get_fiscal_year
+
+		current = get_fiscal_year(nowdate(), company=filters.company, raise_on_missing=False)
+		from_year = to_year = current[0] if current else None
+	return from_year or to_year, to_year or from_year
 
 
 def fiscal_year_label(year) -> str:
@@ -171,15 +176,6 @@ def bs_date(date) -> str:
 	from nepal_compliance.nepali_date_utils.nepali_date import format_bs
 
 	return format_bs(getdate(date))
-
-
-def party_filters(filters) -> dict:
-	return {
-		"company": filters.company,
-		"party_type": filters.party_type,
-		"party": filters.party,
-		"is_cancelled": 0,
-	}
 
 
 def get_balance_before(filters, date) -> float:
