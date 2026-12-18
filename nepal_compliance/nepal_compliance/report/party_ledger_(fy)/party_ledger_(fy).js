@@ -30,6 +30,8 @@ const YEAR_COLUMNS = [
 	["dr_cr", __("Dr / Cr"), "Data"],
 ];
 
+const YEAR_NOWRAP = ["posting_date", "bs_date", "voucher_no", "bill_date", "debit", "credit", "balance"];
+
 function year_cell(row, [fieldname, , fieldtype]) {
 	const value = row[fieldname];
 	if (fieldname === "voucher_no" && value) {
@@ -38,7 +40,7 @@ function year_cell(row, [fieldname, , fieldtype]) {
 	}
 	if (fieldtype === "Currency") {
 		const shown = row.is_opening || row.is_closing ? fieldname === "balance" : true;
-		return shown && (value || row.is_total || fieldname === "balance") ? format_currency(value || 0) : "";
+		return shown && (value || row.is_total || fieldname === "balance") ? format_number(value || 0, null, 2) : "";
 	}
 	if (fieldtype === "Date") return value ? frappe.datetime.str_to_user(value) : "";
 	return frappe.utils.escape_html(value || "");
@@ -66,7 +68,9 @@ function render_year_tables(report) {
 					const strong = row.is_opening || row.is_total || row.is_closing;
 					const cells = YEAR_COLUMNS.map(
 						(column) =>
-							`<td class="${column[2] === "Currency" ? "text-right text-nowrap" : ""}">${year_cell(
+							`<td class="${YEAR_NOWRAP.includes(column[0]) ? "text-nowrap " : ""}${
+								column[2] === "Currency" ? "text-right" : ""
+							}">${year_cell(
 								row,
 								column
 							)}</td>`
