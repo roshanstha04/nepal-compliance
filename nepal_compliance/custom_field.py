@@ -63,7 +63,8 @@ def create_custom_fields(quiet=False):
         "Customer": [
             {"fieldname": "customer_vat_number", "label": "Customer Vat/Pan Number", "fieldtype": "Data", "insert_after": "customer_group", "allow_on_submit": 1},
             {"fieldname": "customer_email_address", "label": "Customer Email Address", "fieldtype": "Data", "insert_after": "customer_vat_number"},
-            {"fieldname": "deduct_tds_on_receipt", "label": "Deduct TDS on Receipt", "fieldtype": "Check", "insert_after": "customer_email_address", "description": "Customer withholds TDS when paying a Sales Invoice. Payment Entry books it to the TDS Receivable Account set in Nepal Compliance Settings, at the Customer TDS Rate on the invoice's Taxable Amount."}
+            {"fieldname": "deduct_tds_on_receipt", "label": "Customer Deducts TDS", "fieldtype": "Check", "insert_after": "customer_email_address", "description": "Customer withholds TDS when paying a Sales Invoice. It is booked to the TDS Receivable Account set in Nepal Compliance Settings, at the Customer TDS Rate on the invoice's Taxable Amount."},
+            {"fieldname": "customer_tds_booking", "label": "Book Customer TDS", "fieldtype": "Select", "options": "On Receipt\nOn Sales Invoice", "default": "On Receipt", "insert_after": "deduct_tds_on_receipt", "depends_on": "eval:doc.deduct_tds_on_receipt", "description": "On Receipt: Payment Entry books the TDS on the day the customer pays. On Sales Invoice: a Journal Entry books it on the invoice date, and receipts hold only the cash."}
         ],
         "Salary Component":[
             {"fieldname": "include_in_taxable_salary", "label": "Include In Taxable Salary", "fieldtype": "Check", "insert_after": "is_income_tax_component", "allow_on_submit": 1, "description": "Check this if this component is to be included in taxable salary calculation of Nepal Compliance."},
@@ -183,7 +184,7 @@ def create_custom_fields(quiet=False):
             {"fieldname": "vat_amount", "label": "VAT Amount", "fieldtype": "Currency", "options": "currency", "insert_after": "taxable_summary_col_break", "read_only": 1, "allow_on_submit": 1},
             {"fieldname": "summary_grand_total", "label": "Bill Total", "fieldtype": "Currency", "options": "currency", "insert_after": "vat_amount", "read_only": 1, "allow_on_submit": 1},
             {"fieldname": "item_vat_detail", "label": "Item VAT Detail", "fieldtype": "Long Text", "insert_after": "summary_grand_total", "hidden": 1, "read_only": 1, "allow_on_submit": 1, "no_copy": 1},
-            {"fieldname": "receive_without_tds", "label": "Receive Without TDS", "fieldtype": "Check", "insert_after": "item_vat_detail", "allow_on_submit": 1, "no_copy": 1, "description": "Tick when the customer pays this bill in full although 'Deduct TDS on Receipt' is enabled on the Customer."},
+            {"fieldname": "receive_without_tds", "label": "Receive Without TDS", "fieldtype": "Check", "insert_after": "item_vat_detail", "allow_on_submit": 1, "no_copy": 1, "description": "Tick when the customer pays this bill in full although 'Customer Deducts TDS' is enabled on the Customer."},
             {"fieldname": "bill_subtotal", "label": "Subtotal", "fieldtype": "Currency", "options": "currency", "insert_after": "receive_without_tds", "read_only": 1, "allow_on_submit": 1},
             {"fieldname": "taxable_discount", "label": "Discount", "fieldtype": "Currency", "options": "currency", "insert_after": "bill_subtotal", "read_only": 1, "allow_on_submit": 1, "description": "Discount on taxable items, as printed on the bill. A non-taxable item's discount stays in its own amount."}
         ],
@@ -218,7 +219,8 @@ def create_custom_fields(quiet=False):
             {"fieldname": "nepali_date", "label": "Nepali Date", "fieldtype": "Data", "insert_after": "posting_date", "allow_on_submit": 1} 
         ],
         "Journal Entry":[
-            {"fieldname": "nepali_date", "label": "Nepali Date", "fieldtype": "Data", "insert_after": "naming_series", "allow_on_submit": 1} 
+            {"fieldname": "nepali_date", "label": "Nepali Date", "fieldtype": "Data", "insert_after": "naming_series", "allow_on_submit": 1},
+            {"fieldname": "customer_tds_invoice", "label": "Customer TDS of Invoice", "fieldtype": "Link", "options": "Sales Invoice", "insert_after": "user_remark", "depends_on": "eval:doc.customer_tds_invoice", "read_only": 1, "no_copy": 1, "search_index": 1}
         ],
         "Request for Quotation":[
             {"fieldname": "nepali_date", "label": "Nepali Date", "fieldtype": "Data", "insert_after": "transaction_date", "allow_on_submit": 1} 

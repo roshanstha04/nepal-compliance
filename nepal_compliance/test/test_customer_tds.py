@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 
@@ -60,6 +60,51 @@ class TestAllocateWithTds(unittest.TestCase):
         rows = [ref("SINV-1", 11300), ref("SINV-2", 22600)]
         result = customer_tds.allocate_with_tds(rows, 11150, {"SINV-1": 150, "SINV-2": 300})
         self.assertEqual(result, [(11300, 150), (0.0, 0.0)])
+
+
+class TestAllocateCashWithTds(unittest.TestCase):
+    def allocate(self, outstanding, cash, tds=1500):
+        return customer_tds.allocate_cash_with_tds([ref("SINV-1", outstanding)], {"SINV-1": cash}, {"SINV-1": tds})
+
+    def test_net_payment_settles_invoice(self):
+        self.assertEqual(self.allocate(113000, 111500), [(113000, 1500)])
+
+    def test_partial_payment_books_full_tds(self):
+        self.assertEqual(self.allocate(113000, 50000), [(51500, 1500)])
+
+    def test_full_payment_holds_no_tds(self):
+        self.assertEqual(self.allocate(113000, 113000), [(113000, 0)])
+
+    def test_invoice_without_cash_gets_no_tds(self):
+        self.assertEqual(self.allocate(113000, 0), [(0, 0)])
+
+    def test_fraction_of_a_paisa_does_not_stay_open(self):
+        rows = [ref("SINV-1", 189000)]
+        result = customer_tds.allocate_cash_with_tds(rows, {"SINV-1": 186491.15}, {"SINV-1": 2508.8496}, 4)
+        self.assertEqual(result, [(189000, 2508.85)])
+
+    def test_payment_terms_share_the_cash_and_one_tds(self):
+        rows = [ref("SINV-1", 40000), ref("SINV-1", 73000)]
+        for cash, expected in ((111500, [(40000, 1500), (73000, 0)]), (50000, [(40000, 1500), (11500, 0)]), (113000, [(40000, 0), (73000, 0)])):
+            with self.subTest(cash=cash):
+                self.assertEqual(customer_tds.allocate_cash_with_tds(rows, {"SINV-1": cash}, {"SINV-1": 1500}), expected)
+
+
+class TestOpenRows(unittest.TestCase):
+    def test_payment_term_rows_use_the_schedule(self):
+        rows = [ref("SINV-1", 100000), ref("SINV-1", 100000), ref("SINV-2", 500)]
+        rows[0].payment_term, rows[1].payment_term = "60%", "40%"
+        invoice = frappe._dict(
+            name="SINV-1", outstanding_amount=100000, currency="NPR", party_account_currency="NPR", conversion_rate=1
+        )
+        schedule = [
+            frappe._dict(parent="SINV-1", payment_term="60%", outstanding=67800),
+            frappe._dict(parent="SINV-1", payment_term="40%", outstanding=45200),
+        ]
+        with patch("nepal_compliance.customer_tds.frappe.get_all", side_effect=[[invoice], schedule]):
+            result = customer_tds._open_rows(rows)
+        # the invoice's own outstanding caps the terms
+        self.assertEqual([r.outstanding_amount for r in result], [67800, 32200, 500])
 
 
 class TestCustomerTdsSettings(unittest.TestCase):
@@ -201,6 +246,42 @@ class TestWriteOffShortPayment(unittest.TestCase):
         doc = payment(27200, [ref("SINV-1", 27545)], apply=0, write_off=1)
         with self.assertRaises(frappe.ValidationError):
             customer_tds.apply_customer_tds(doc)
+
+class TestBookTdsOnSalesInvoice(unittest.TestCase):
+    def test_full_tds_goes_against_an_open_invoice(self):
+        rows = customer_tds.tds_party_rows(1500, 113000, "SINV-1")
+        self.assertEqual([(r["credit_in_account_currency"], r.get("reference_name")) for r in rows], [(1500, "SINV-1")])
+
+    def test_tds_above_outstanding_stays_as_advance(self):
+        rows = customer_tds.tds_party_rows(1500, 1000, "SINV-1")
+        self.assertEqual([r["credit_in_account_currency"] for r in rows], [1000, 500])
+        self.assertEqual(rows[1]["is_advance"], "Yes")
+        self.assertNotIn("reference_name", rows[1])
+
+    def test_less_than_a_paisa_open_is_not_settled(self):
+        rows = customer_tds.tds_party_rows(1500, 0.0088, "SINV-1")
+        self.assertEqual([(r["credit_in_account_currency"], r.get("reference_name")) for r in rows], [(1500, None)])
+
+    def test_fully_paid_invoice_gets_only_an_advance(self):
+        rows = customer_tds.tds_party_rows(1500, 0, "SINV-1")
+        self.assertEqual([r["credit_in_account_currency"] for r in rows], [1500])
+
+    def test_credit_note_debits_the_customer(self):
+        rows = customer_tds.tds_party_rows(1500, -113000, "SRET-1", is_return=True)
+        self.assertEqual(rows[0]["debit_in_account_currency"], 1500)
+
+    @patch("nepal_compliance.customer_tds._booked_on_receipt", return_value=None)
+    @patch("nepal_compliance.customer_tds.frappe.db", new_callable=MagicMock)
+    def test_only_customers_set_to_sales_invoice(self, db, _receipt):
+        invoice = frappe._dict(name="SINV-1", customer="C", is_opening="No")
+        cases = ((1, "On Sales Invoice", True), (1, "On Receipt", False), (1, None, False), (0, "On Sales Invoice", False))
+        for deducts, booking, expected in cases:
+            db.get_value.return_value = frappe._dict(deduct_tds_on_receipt=deducts, customer_tds_booking=booking)
+            self.assertEqual(customer_tds._should_book_with_invoice(invoice), expected)
+        db.get_value.return_value = frappe._dict(deduct_tds_on_receipt=1, customer_tds_booking="On Sales Invoice")
+        for flag in ({"receive_without_tds": 1}, {"is_opening": "Yes"}, {"is_pos": 1}):
+            self.assertFalse(customer_tds._should_book_with_invoice(frappe._dict(invoice, **flag)))
+
 
 if __name__ == "__main__":
     unittest.main()
