@@ -5,10 +5,11 @@ import json
 import frappe
 import openpyxl
 from frappe import _
-from frappe.utils import get_site_path, getdate
+from frappe.utils import getdate
 from openpyxl.styles import Alignment, Border, Font, Side
 from openpyxl.utils import get_column_letter
 
+from nepal_compliance.ird_download import check_ird_report_access, send_ird_workbook
 from nepal_compliance.ird_filters import fiscal_year_ad_range, resolve_ird_fiscal_year_start
 from nepal_compliance.nepali_date_utils.utils import bs_date
 
@@ -224,25 +225,24 @@ def _build_purchase_register_workbook(rows, filters, *, title, subtitle, file_na
         max_len = max(len(str(cell.value)) if cell.value else 0 for cell in col)
         ws.column_dimensions[get_column_letter(col[0].column)].width = max_len + 4
 
-    path = get_site_path("public", "files", file_name)
-    wb.save(path)
-    return f"/files/{file_name}"
+    send_ird_workbook(wb, file_name)
 
 
 @frappe.whitelist()
-def generate_ird_purchase_register_excel() -> str:
+def generate_ird_purchase_register_excel() -> None:
     """Generate the IRD-eligible Purchase Register as an XLSX download."""
     from nepal_compliance.nepal_compliance.report.purchase_register_ird.purchase_register_ird import (
         get_data,
     )
 
+    check_ird_report_access("Purchase Register IRD")
     filters = frappe._dict(json.loads(frappe.form_dict.get("filters") or "{}"))
     rows = get_data(filters, bucket="eligible")
 
     if not rows:
         frappe.throw(_("No data found for the selected filters."))
 
-    return _build_purchase_register_workbook(
+    _build_purchase_register_workbook(
         rows,
         filters,
         title="खरिद खाता",
@@ -252,12 +252,13 @@ def generate_ird_purchase_register_excel() -> str:
 
 
 @frappe.whitelist()
-def generate_ird_prior_fy_purchase_register_excel() -> str:
+def generate_ird_prior_fy_purchase_register_excel() -> None:
     """Generate Prior Fiscal Year Purchases as an XLSX download for the filters."""
     from nepal_compliance.nepal_compliance.report.purchase_register_ird.purchase_register_ird import (
         get_data,
     )
 
+    check_ird_report_access("Purchase Register IRD")
     filters = frappe._dict(json.loads(frappe.form_dict.get("filters") or "{}"))
     rows = get_data(filters, bucket="prior_fy")
 
@@ -266,7 +267,7 @@ def generate_ird_prior_fy_purchase_register_excel() -> str:
             _("No Prior Fiscal Year Purchases found for the selected filters.")
         )
 
-    return _build_purchase_register_workbook(
+    _build_purchase_register_workbook(
         rows,
         filters,
         title="गत आर्थिक वर्षका खरिद",

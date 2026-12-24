@@ -6,6 +6,12 @@ from typing import Union, Optional
 
 @frappe.whitelist()
 def get_max_amount_eligible(employee: str, claim_date: Optional[Union[str, date]]) -> float:
+    """Eligible amount for the claim form. It reveals the salary, so only HR and the employee may see it."""
+    if employee and frappe.db.get_value("Employee", employee, "user_id") != frappe.session.user:
+        frappe.has_permission("Employee", "write", doc=employee, throw=True)
+    return calculate_max_amount_eligible(employee, claim_date)
+
+def calculate_max_amount_eligible(employee, claim_date):
     if not employee:
         return 0.0
 

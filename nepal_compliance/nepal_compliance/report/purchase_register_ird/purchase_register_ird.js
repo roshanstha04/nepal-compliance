@@ -35,20 +35,10 @@ frappe.query_reports["Purchase Register IRD"] = {
         );
         report.page.add_inner_button(__("Download Prior FY Purchases"), function () {
             const filters = report.get_filter_values(true);
-            frappe.call({
-                method:
-                    "nepal_compliance.nepal_compliance.report.purchase_register_ird.download_ird_format.generate_ird_prior_fy_purchase_register_excel",
-                args: {
-                    filters: JSON.stringify(filters),
-                },
-                callback: function (r) {
-                    if (r.message) {
-                        window.open(r.message);
-                    } else {
-                        frappe.msgprint(__("No data found or export failed."));
-                    }
-                },
-            });
+            nepal_compliance.download_ird_excel(
+                "nepal_compliance.nepal_compliance.report.purchase_register_ird.download_ird_format.generate_ird_prior_fy_purchase_register_excel",
+                filters
+            );
         });
     },
     after_datatable_render: function () {

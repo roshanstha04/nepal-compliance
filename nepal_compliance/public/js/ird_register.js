@@ -199,6 +199,36 @@ nepal_compliance.patch_ird_summary_filters = function (report) {
 	};
 };
 
+// Fetched as a stream so the register is never stored under a public URL.
+nepal_compliance.download_ird_excel = async function (method, filters) {
+	frappe.dom.freeze(__("Preparing download..."));
+	try {
+		const response = await fetch(`/api/method/${method}`, {
+			method: "POST",
+			headers: { Accept: "application/json", "X-Frappe-CSRF-Token": frappe.csrf_token },
+			body: new URLSearchParams({ filters: JSON.stringify(filters) }),
+		});
+		const disposition = response.headers.get("Content-Disposition") || "";
+		if (!response.ok || !disposition.includes("attachment")) {
+			const body = await response.json().catch(() => ({}));
+			const messages = JSON.parse(body._server_messages || "[]");
+			const message = messages.length && JSON.parse(messages[0]).message;
+			frappe.msgprint(message || __("No data found or export failed."));
+			return;
+		}
+		const link = document.createElement("a");
+		link.href = URL.createObjectURL(await response.blob());
+		link.download = (disposition.match(/filename="?([^";]+)"?/) || [])[1] || "IRD_Register.xlsx";
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+	} catch (error) {
+		console.error(error);
+		frappe.msgprint(__("No data found or export failed."));
+	} finally {
+		frappe.dom.unfreeze();
+	}
+};
+
 nepal_compliance.setup_ird_register = function (report, download_method) {
 	if (report && report.page && report.page.main) {
 		report.page.main.addClass("ird-register-page");
@@ -223,19 +253,7 @@ nepal_compliance.setup_ird_register = function (report, download_method) {
 	}
 	report.page.add_inner_button(__("Download IRD Format"), function () {
 		const filters = report.get_filter_values(true);
-		frappe.call({
-			method: download_method,
-			args: {
-				filters: JSON.stringify(filters),
-			},
-			callback: function (r) {
-				if (r.message) {
-					window.open(r.message);
-				} else {
-					frappe.msgprint(__("No data found or export failed."));
-				}
-			},
-		});
+		nepal_compliance.download_ird_excel(download_method, filters);
 	});
 };
 

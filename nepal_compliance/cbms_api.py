@@ -273,6 +273,7 @@ def post_sales_invoice_or_return_to_cbms(doc_name: Any, method: Optional[str] = 
             invoice_name = getattr(doc, "name", str(doc_name))
         else:
             doc = frappe.get_doc("Sales Invoice", doc_name)
+            doc.check_permission("submit")
             invoice_name = doc_name
 
         if not doc:
@@ -300,6 +301,8 @@ def post_sales_invoice_or_return_to_cbms(doc_name: Any, method: Optional[str] = 
         frappe.msgprint(_("Invoice/Return has been queued for sending to CBMS."))
         return {"message": _("Request processed successfully"), "status": "queued"}
 
+    except frappe.PermissionError:
+        raise
     except Exception as e:
         invoice_ref = getattr(doc_name, "name", str(doc_name)) if doc_name else "Unknown"
         frappe.log_error(
@@ -311,6 +314,7 @@ def post_sales_invoice_or_return_to_cbms(doc_name: Any, method: Optional[str] = 
 @frappe.whitelist()
 def post_sales_invoice_status(doc_name: Any, method: Optional[str] = None) -> dict:
     """Check CBMS configuration status for a given Sales Invoice."""
+    frappe.has_permission("Sales Invoice", "read", throw=True)
     try:
         invoice_name = getattr(doc_name, "name", doc_name) if hasattr(doc_name, "doctype") or hasattr(doc_name, "name") else doc_name
         if not frappe.db.exists("Sales Invoice", invoice_name):
